@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SudokuUniverse</string>
+    <string name="title_activity_main">SudokuUniverse</string>
+    <string name="package_name">com.tudominio.sudokuuniverse</string>
+    <string name="custom_url_scheme">com.tudominio.sudokuuniverse</string>
+</resources>
