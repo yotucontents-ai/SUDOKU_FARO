@@ -64,14 +64,15 @@ const nodeStatus = (level: SagaLevel, progress: PlayerProgress): NodeStatus => {
     return 'locked';
 };
 
-// Winding-path layout for a 3-level lighthouse section, bottom-to-top.
-const PATH_HEIGHT = 460;
+// Winding-path layout for a 4-level lighthouse section, bottom-to-top.
+const PATH_HEIGHT = 580;
 const NODE_SPOTS = [
     { xPct: 58, bottom: 30 },
-    { xPct: 82, bottom: 220 },
-    { xPct: 24, bottom: 400 },
+    { xPct: 82, bottom: 190 },
+    { xPct: 24, bottom: 350 },
+    { xPct: 62, bottom: 510 },
 ];
-const PATH_D = 'M58,430 C76,380 90,340 82,240 C75,160 68,150 40,120 C28,105 22,90 24,60';
+const PATH_D = 'M58,550 C76,500 90,460 82,390 C74,320 20,300 24,230 C28,170 66,150 62,70';
 
 const LevelNode: React.FC<{
     level: SagaLevel;
