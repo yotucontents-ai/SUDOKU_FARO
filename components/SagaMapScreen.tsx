@@ -13,6 +13,18 @@ const LockIcon = () => (
     </svg>
 );
 
+const SmallLockIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+    </svg>
+);
+
+const CheckIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+);
+
 const StarIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
     <svg xmlns="http://www.w3.org/2000/svg" className={`h-3.5 w-3.5 ${filled ? 'text-beacon' : 'text-sand-dark dark:text-night-deep'}`} viewBox="0 0 20 20" fill="currentColor">
         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.958a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 00-.363 1.118l1.287 3.957c.3.922-.755 1.688-1.538 1.118L10.6 15.585a1 1 0 00-1.176 0l-3.366 2.447c-.783.57-1.838-.196-1.538-1.118l1.286-3.957a1 1 0 00-.363-1.118L2.075 9.392c-.782-.57-.38-1.81.588-1.81H6.83a1 1 0 00.95-.69l1.27-3.958z" />
@@ -20,8 +32,15 @@ const StarIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
 );
 
 const BeaconIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 2l3 6h-6l3-6zM9 8h6l2 12H7L9 8zm-1 4h8" />
+    </svg>
+);
+
+const CompassIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <circle cx="12" cy="12" r="9" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M14.5 9.5l-2 5-3-5 5 0z" />
     </svg>
 );
 
@@ -45,27 +64,45 @@ const nodeStatus = (level: SagaLevel, progress: PlayerProgress): NodeStatus => {
     return 'locked';
 };
 
+// Winding-path layout for a 3-level lighthouse section, bottom-to-top.
+const PATH_HEIGHT = 460;
+const NODE_SPOTS = [
+    { xPct: 58, bottom: 30 },
+    { xPct: 82, bottom: 220 },
+    { xPct: 24, bottom: 400 },
+];
+const PATH_D = 'M58,430 C76,380 90,340 82,240 C75,160 68,150 40,120 C28,105 22,90 24,60';
+
 const LevelNode: React.FC<{
     level: SagaLevel;
     status: NodeStatus;
     stars: number;
-    align: 'left' | 'right' | 'center';
+    spot: { xPct: number; bottom: number };
     isSelected: boolean;
     onSelect: () => void;
-}> = ({ level, status, stars, align, isSelected, onSelect }) => {
-    const alignClass = align === 'left' ? 'self-start ml-4' : align === 'right' ? 'self-end mr-4' : 'self-center';
-
+}> = ({ level, status, stars, spot, isSelected, onSelect }) => {
     return (
-        <div className={`relative flex flex-col items-center ${alignClass}`}>
+        <div
+            className="absolute flex flex-col items-center -translate-x-1/2"
+            style={{ left: `${spot.xPct}%`, bottom: `${spot.bottom}px` }}
+        >
+            {status === 'current' && (
+                <div className="relative -mb-3 flex flex-col items-center animate-bounce">
+                    <div className="w-10 h-10 rounded-full bg-beacon shadow-[0_4px_14px_rgba(229,169,60,0.6)] flex items-center justify-center text-primary">
+                        <CompassIcon />
+                    </div>
+                    <div className="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[7px] border-t-beacon -mt-0.5" />
+                </div>
+            )}
             {status === 'completed' && (
-                <div className="flex items-center gap-0.5 mb-1 bg-sand dark:bg-night-deep px-1.5 py-0.5 rounded-full shadow-sm">
+                <div className="flex items-center gap-0.5 mb-1 bg-white dark:bg-night-deep px-1.5 py-0.5 rounded-full shadow-sm">
                     {[1, 2, 3].map(i => <StarIcon key={i} filled={i <= stars} />)}
                 </div>
             )}
             <button
                 onClick={status !== 'locked' ? onSelect : undefined}
                 disabled={status === 'locked'}
-                className={`relative w-16 h-16 rounded-full font-display font-bold text-xl flex items-center justify-center transition-all
+                className={`relative w-16 h-16 rounded-full font-display font-bold text-xl flex items-center justify-center transition-all z-10
                     ${status === 'locked' ? 'bg-sand-dark dark:bg-night-deep text-ink-soft/60 dark:text-sand/40 cursor-not-allowed shadow-[0_4px_0_rgba(0,0,0,0.08)]' : ''}
                     ${status === 'completed' ? 'bg-white dark:bg-primary-dark text-primary dark:text-sand shadow-[0_5px_0_#c3c6cf] dark:shadow-[0_5px_0_#04101c] active:translate-y-1 active:shadow-none' : ''}
                     ${status === 'current' ? 'bg-gradient-to-b from-beacon to-beacon-dark text-primary shadow-[0_6px_0_#8a5c14] active:translate-y-1 active:shadow-none ring-4 ring-beacon/40' : ''}
@@ -77,8 +114,8 @@ const LevelNode: React.FC<{
                     <span className="absolute -inset-1 rounded-full bg-beacon/20 animate-ping pointer-events-none" />
                 )}
             </button>
-            <span className={`font-body text-[11px] font-bold mt-1 px-2 py-0.5 rounded-full text-center max-w-[6rem] leading-tight
-                ${status === 'locked' ? 'text-ink-soft/60 dark:text-sand/40' : 'bg-sand dark:bg-night-deep text-ink-soft dark:text-sand/80'}`}
+            <span className={`font-body text-[11px] font-bold mt-1 px-2 py-0.5 rounded-full text-center max-w-[6.5rem] leading-tight whitespace-nowrap
+                ${status === 'locked' ? 'text-ink-soft/60 dark:text-sand/40' : status === 'current' ? 'bg-beacon text-primary' : 'bg-white dark:bg-night-deep text-ink-soft dark:text-sand/80 shadow-sm'}`}
             >
                 {level.name}
             </span>
@@ -90,8 +127,6 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
     const [selectedLevelId, setSelectedLevelId] = useState<number | null>(progress.currentLevelId);
     const selectedLevel = SAGA_LEVELS.find(l => l.id === selectedLevelId) ?? null;
     const selectedLighthouse = selectedLevel ? getLighthouseById(selectedLevel.lighthouseId) : null;
-
-    const aligns: ('left' | 'center' | 'right')[] = ['left', 'center', 'right'];
 
     return (
         <div className="flex flex-col w-full">
@@ -113,24 +148,71 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
             {LIGHTHOUSES.map(lighthouse => {
                 const levels = getLevelsForLighthouse(lighthouse.id);
                 const piecesFound = lighthouse.pieces.filter(p => progress.unlockedPieceIds.includes(p.id)).length;
+                const isComplete = piecesFound === lighthouse.pieces.length;
+                const percent = Math.round((piecesFound / lighthouse.pieces.length) * 100);
+                const nextPiece = lighthouse.pieces.find(p => !progress.unlockedPieceIds.includes(p.id));
+                const isStarted = levels.some(l => nodeStatus(l, progress) !== 'locked');
+
                 return (
                     <div key={lighthouse.id} className="mt-6">
-                        <div className="mx-4 bg-primary dark:bg-primary-dark rounded-xl p-3 flex items-center gap-3 text-white shadow-md">
-                            <BeaconIcon />
-                            <div className="flex-1 min-w-0">
-                                <h2 className="font-display font-bold text-base truncate">{lighthouse.name}</h2>
-                                <p className="text-xs text-white/70 truncate">{lighthouse.location} · {lighthouse.year}</p>
+                        <div className="mx-4 bg-primary dark:bg-primary-dark rounded-xl p-3.5 flex flex-col gap-3 text-white shadow-md relative overflow-hidden">
+                            <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-beacon/10 rounded-full blur-xl pointer-events-none" />
+                            <div className="flex items-center justify-between relative z-10">
+                                <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-beacon">
+                                    {isComplete ? '✓ Restaurado' : isStarted ? '⚒ En Construcción' : '🔒 Por Descubrir'}
+                                </span>
+                                <span className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-full text-[11px] font-bold">
+                                    {piecesFound} / {lighthouse.pieces.length} Piezas
+                                </span>
                             </div>
-                            <span className="font-bold text-sm text-beacon shrink-0">{piecesFound}/{lighthouse.pieces.length} piezas</span>
+                            <div className="flex items-center gap-3 relative z-10">
+                                <div className="w-16 h-16 rounded-xl bg-primary-dark/60 flex items-center justify-center shrink-0 text-beacon shadow-inner">
+                                    <BeaconIcon />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between gap-1">
+                                        <h2 className="font-display font-bold text-base truncate">{lighthouse.name}</h2>
+                                        <span className="text-beacon font-bold text-sm shrink-0">{percent}%</span>
+                                    </div>
+                                    <p className="text-xs text-white/70 truncate">{lighthouse.location} · {lighthouse.year}</p>
+                                    {!isComplete && isStarted && nextPiece && (
+                                        <p className="text-[11px] text-beacon/90 truncate mt-0.5">Siguiente hito: {nextPiece.name}</p>
+                                    )}
+                                    <div className="w-full bg-white/15 rounded-full h-2 mt-1.5 overflow-hidden">
+                                        <div className="bg-gradient-to-r from-beacon-dark to-beacon rounded-full h-full transition-all duration-700" style={{ width: `${percent}%` }} />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 relative z-10">
+                                {lighthouse.pieces.map(piece => {
+                                    const owned = progress.unlockedPieceIds.includes(piece.id);
+                                    const isNext = !owned && piece.id === nextPiece?.id && isStarted;
+                                    return (
+                                        <span
+                                            key={piece.id}
+                                            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold truncate
+                                                ${owned ? 'bg-white/10 text-white' : isNext ? 'bg-beacon/25 text-beacon' : 'bg-white/5 text-white/40'}`}
+                                        >
+                                            {owned ? <CheckIcon /> : <SmallLockIcon />}
+                                            <span className="truncate max-w-[4.5rem]">{piece.name.split(' ')[0]}</span>
+                                        </span>
+                                    );
+                                })}
+                            </div>
                         </div>
-                        <div className="flex flex-col gap-6 mt-6 px-2">
+
+                        <div className="relative w-full mt-2" style={{ height: `${PATH_HEIGHT}px` }}>
+                            <svg className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox={`0 0 100 ${PATH_HEIGHT}`}>
+                                <path d={PATH_D} fill="none" stroke="currentColor" className="text-sand-dark dark:text-white/10" strokeWidth="10" strokeDasharray="1 9" strokeLinecap="round" />
+                                <path d={PATH_D} fill="none" stroke="currentColor" className="text-primary/25 dark:text-beacon/20" strokeWidth="3" strokeDasharray="5 7" strokeLinecap="round" />
+                            </svg>
                             {levels.map((level, i) => (
                                 <LevelNode
                                     key={level.id}
                                     level={level}
                                     status={nodeStatus(level, progress)}
                                     stars={progress.levelResults[level.id]?.stars ?? 0}
-                                    align={aligns[i % aligns.length]}
+                                    spot={NODE_SPOTS[i]}
                                     isSelected={selectedLevelId === level.id}
                                     onSelect={() => setSelectedLevelId(level.id)}
                                 />
@@ -141,7 +223,7 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
             })}
 
             {selectedLevel && selectedLighthouse && nodeStatus(selectedLevel, progress) !== 'locked' && (
-                <div className="sticky bottom-20 inset-x-0 px-4 mt-6 z-30">
+                <div className="sticky bottom-20 inset-x-0 px-4 mt-2 z-30">
                     <div className="bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.18)] flex flex-col gap-2 border-t border-sand-dark dark:border-white/10">
                         <div className="flex items-center justify-between">
                             <div>
