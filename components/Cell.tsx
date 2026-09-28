@@ -15,34 +15,35 @@ interface CellProps {
 const CellComponent: React.FC<CellProps> = ({ cell, isSelected, isRelated, isSameNumber, isIncorrect, onClick, isHintActive, gameMode }) => {
     const { value, isGiven, notes, row, col } = cell;
 
-    const baseClasses = "relative text-2xl sm:text-3xl font-semibold aspect-square focus:outline-none transition-colors duration-150";
-    
-    let backgroundClass = "bg-white dark:bg-slate-800";
+    const baseClasses = "relative text-2xl sm:text-3xl font-display font-bold aspect-square focus:outline-none transition-colors duration-150";
+
+    let backgroundClass = "bg-white dark:bg-night-deep";
     if (isSelected) {
-        backgroundClass = "bg-indigo-300 dark:bg-indigo-500/60";
+        backgroundClass = "bg-tide dark:bg-seafoam-dark/50";
     } else if (isSameNumber) {
-        backgroundClass = "bg-indigo-200/80 dark:bg-indigo-400/50";
+        backgroundClass = "bg-tide/60 dark:bg-seafoam-dark/30";
     } else if (isRelated) {
-        backgroundClass = "bg-slate-200 dark:bg-slate-700/50";
+        backgroundClass = "bg-amber-tint dark:bg-primary-dark/60";
     } else if (gameMode === GameMode.SudokuX && (row === col || row + col === 8)) {
-        backgroundClass = "bg-slate-200/80 dark:bg-slate-700/40";
+        backgroundClass = "bg-amber-tint/70 dark:bg-primary-dark/40";
     }
 
     const borderClasses = `
-        ${(col === 3 || col === 6) ? 'border-l-4 border-slate-400 dark:border-slate-500' : (col !== 0 ? 'border-l border-slate-400 dark:border-slate-500' : '')} 
-        ${(row === 3 || row === 6) ? 'border-t-4 border-slate-400 dark:border-slate-500' : (row !== 0 ? 'border-t border-slate-400 dark:border-slate-500' : '')}
+        ${(col === 3 || col === 6) ? 'border-l-4 border-primary dark:border-sand/40' : (col !== 0 ? 'border-l border-primary/25 dark:border-sand/15' : '')}
+        ${(row === 3 || row === 6) ? 'border-t-4 border-primary dark:border-sand/40' : (row !== 0 ? 'border-t border-primary/25 dark:border-sand/15' : '')}
     `;
 
-    let textClass = isGiven ? "text-slate-900 dark:text-slate-300" : "text-blue-600 dark:text-cyan-400";
+    let textClass = isGiven ? "text-primary dark:text-sand" : "text-seafoam-dark dark:text-seafoam";
     if (isSelected) {
-        textClass = "text-black dark:text-white";
-    }
-    
-    if (isIncorrect) {
-        textClass = "text-red-500";
+        textClass = isGiven ? "text-primary dark:text-sand" : "text-seafoam-dark dark:text-seafoam";
     }
 
-    const hintHoverClass = isHintActive && value === 0 && !isGiven ? "hover:bg-yellow-500/50" : "";
+    if (isIncorrect) {
+        textClass = "text-coral";
+        backgroundClass = "bg-coral-bg dark:bg-coral/20";
+    }
+
+    const hintHoverClass = isHintActive && value === 0 && !isGiven ? "hover:bg-beacon/40" : "";
 
     return (
         <div 

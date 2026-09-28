@@ -1,17 +1,21 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Board as BoardType, Cell as CellType, Difficulty, GameMode, GameStats, HighScores, ScoreEntry } from './types';
+import { Board as BoardType, Cell as CellType, Difficulty, GameMode, GameStats, HighScores, ScoreEntry, PlayerProgress, SagaLevel } from './types';
 import { generatePuzzle, checkSolution } from './services/sudoku';
 import * as storage from './services/storage';
+import { getLevelById, getLighthouseById } from './services/saga';
 import { initializeAdMob, showBanner, showRewardedAd } from './services/admob';
 import BoardComponent from './components/Board';
 import Controls from './components/Controls';
 import Header from './components/Header';
 import NewGameDialog from './components/NewGameDialog';
-import WinDialog from './components/WinDialog';
-import StatsDialog from './components/StatsDialog';
+import WinDialog, { SagaWinInfo } from './components/WinDialog';
 import GameOverDialog from './components/GameOverDialog';
+import BottomNav, { TabId } from './components/BottomNav';
+import SagaMapScreen from './components/SagaMapScreen';
+import LighthousesScreen from './components/LighthousesScreen';
+import MedalsScreen from './components/MedalsScreen';
 
 const createBoardFromRaw = (rawBoard: BoardType): CellType[][] => {
     const board: CellType[][] = rawBoard.map((row, rIdx) =>
@@ -26,9 +30,18 @@ const createBoardFromRaw = (rawBoard: BoardType): CellType[][] => {
     return board;
 };
 
+const starsForResult = (hintsUsed: number, lives: number): 1 | 2 | 3 => {
+    if (hintsUsed === 0 && lives === 2) return 3;
+    if (lives >= 1) return 2;
+    return 1;
+};
+
 const App: React.FC = () => {
+    const [activeTab, setActiveTab] = useState<TabId>('camino');
     const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
     const [gameMode, setGameMode] = useState<GameMode | null>(null);
+    const [activeLevel, setActiveLevel] = useState<SagaLevel | null>(null);
+    const [sagaWinInfo, setSagaWinInfo] = useState<SagaWinInfo | null>(null);
     const [initialBoard, setInitialBoard] = useState<BoardType | null>(null);
     const [solution, setSolution] = useState<BoardType | null>(null);
     const [userBoard, setUserBoard] = useState<CellType[][] | null>(null);
@@ -38,7 +51,7 @@ const App: React.FC = () => {
     const [history, setHistory] = useState<CellType[][][]>([]);
     const [isHintActive, setIsHintActive] = useState(false);
     const [isShowingAd, setIsShowingAd] = useState(false);
-    
+
     const [gameState, setGameState] = useState<'idle' | 'playing' | 'won' | 'gameOver'>('idle');
     const [timer, setTimer] = useState(0);
     const [score, setScore] = useState(0);
@@ -48,8 +61,8 @@ const App: React.FC = () => {
     const [stats, setStats] = useState<GameStats>(storage.loadStats());
     const [highScores, setHighScores] = useState<HighScores>(storage.loadHighScores());
     const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>(storage.loadUnlockedAchievementIds());
-    const [isStatsDialogOpen, setIsStatsDialogOpen] = useState(false);
-    
+    const [progress, setProgress] = useState<PlayerProgress>(storage.loadProgress());
+
     const timerIntervalRef = useRef<number | null>(null);
 
     // Initialize Ads
@@ -88,7 +101,7 @@ const App: React.FC = () => {
     }, [gameState]);
 
     const startNewGame = useCallback((level: Difficulty, mode: GameMode) => {
-        setGameMode(mode); 
+        setGameMode(mode);
         const { puzzle, solution: solvedPuzzle } = generatePuzzle(mode, level);
         setDifficulty(level);
         setInitialBoard(puzzle);
@@ -102,11 +115,32 @@ const App: React.FC = () => {
         setTimer(0);
         setScore(0);
         setLives(2);
+        setSagaWinInfo(null);
         setGameState('playing');
         setIsHintActive(false);
     }, []);
-    
+
+    const handleStartFreePlay = useCallback((level: Difficulty, mode: GameMode) => {
+        setActiveLevel(null);
+        startNewGame(level, mode);
+    }, [startNewGame]);
+
+    const handlePlayLevel = useCallback((level: SagaLevel) => {
+        setActiveLevel(level);
+        startNewGame(level.difficulty, level.gameMode);
+    }, [startNewGame]);
+
     const handleNextGame = () => {
+        if (activeLevel) {
+            const next = getLevelById(activeLevel.id + 1);
+            if (next && progress.currentLevelId > activeLevel.id) {
+                handlePlayLevel(next);
+                return;
+            }
+            setActiveTab('camino');
+            setGameState('idle');
+            return;
+        }
         if (difficulty && gameMode) {
             startNewGame(difficulty, gameMode);
         }
@@ -164,7 +198,7 @@ const App: React.FC = () => {
             checkBoardCompletion(newBoard);
         }
     };
-    
+
     const handleErase = () => {
         if (!selectedCell || !userBoard) return;
         const { row, col } = selectedCell;
@@ -220,11 +254,11 @@ const App: React.FC = () => {
         }
         setIsHintActive(false);
     };
-    
+
     const handleGetHintWithAd = () => {
         if (isShowingAd || isHintActive) return;
         setIsShowingAd(true);
-        
+
         showRewardedAd(() => {
             // On Reward
             setHintsUsed(prev => prev + 1);
@@ -234,7 +268,7 @@ const App: React.FC = () => {
             setIsShowingAd(false);
         });
     };
-    
+
     const checkBoardCompletion = (board: CellType[][]) => {
         if (!solution || !gameMode || !difficulty) return;
 
@@ -274,7 +308,7 @@ const App: React.FC = () => {
             }
             setStats(newStats);
             storage.saveStats(newStats);
-            
+
             const { allUnlockedIds } = storage.checkAndUnlockAchievements(newStats);
             setUnlockedAchievements(allUnlockedIds);
             if (hintsUsed === 0) {
@@ -291,6 +325,27 @@ const App: React.FC = () => {
             newHighScores[key] = updatedScores;
             setHighScores(newHighScores);
             storage.saveHighScores(newHighScores);
+
+            if (activeLevel) {
+                const stars = starsForResult(hintsUsed, lives);
+                const updatedProgress = storage.recordLevelWin(progress, activeLevel.id, stars, activeLevel.coinReward, activeLevel.pieceId);
+                setProgress(updatedProgress);
+                storage.saveProgress(updatedProgress);
+
+                const lighthouse = getLighthouseById(activeLevel.lighthouseId);
+                const piece = lighthouse?.pieces.find(p => p.id === activeLevel.pieceId);
+                const isLighthouseComplete = !!lighthouse && lighthouse.pieces.every(p => updatedProgress.unlockedPieceIds.includes(p.id));
+                const hasNextLevel = !!getLevelById(activeLevel.id + 1) && updatedProgress.currentLevelId > activeLevel.id;
+
+                setSagaWinInfo({
+                    stars,
+                    coins: activeLevel.coinReward,
+                    pieceName: piece?.name ?? '',
+                    lighthouseName: lighthouse?.name ?? '',
+                    isLighthouseComplete,
+                    hasNextLevel,
+                });
+            }
         }
     };
 
@@ -301,12 +356,13 @@ const App: React.FC = () => {
             storage.saveStats(newStats);
         }
         setGameState('idle');
+        setActiveTab(activeLevel ? 'camino' : 'jugar');
     };
-    
+
     const handleContinueWithAd = () => {
         if (isShowingAd) return;
         setIsShowingAd(true);
-        
+
         showRewardedAd(() => {
             // On Reward
             setLives(1);
@@ -319,52 +375,74 @@ const App: React.FC = () => {
 
     const selectedCellNotes = selectedCell && userBoard ? userBoard[selectedCell.row][selectedCell.col].notes : [];
     const selectedCellValue = selectedCell && userBoard ? userBoard[selectedCell.row][selectedCell.col].value : null;
-    
+
     // Add extra padding at the bottom for mobile devices to accommodate the banner ad
     const isNative = Capacitor.isNativePlatform();
     const containerPadding = isNative ? 'pb-20' : '';
 
-    return (
-        <div className={`min-h-screen bg-slate-100 dark:bg-gradient-to-br dark:from-slate-900 dark:to-indigo-900 flex flex-col items-center justify-center py-2 px-1 sm:p-4 text-slate-800 dark:text-slate-100 ${containerPadding}`}>
-            {gameState === 'idle' && <NewGameDialog onStart={startNewGame} onOpenStats={() => setIsStatsDialogOpen(true)} />}
-            {gameState === 'won' && <WinDialog onNewGame={() => setGameState('idle')} onNextGame={handleNextGame} time={timer} score={score} />}
-            {gameState === 'gameOver' && <GameOverDialog onRestart={handleRestartFromGameOver} onNewGame={handleGoToMenu} onWatchAd={handleContinueWithAd} />}
-            {isStatsDialogOpen && <StatsDialog onClose={() => setIsStatsDialogOpen(false)} stats={stats} highScores={highScores} unlockedAchievementIds={unlockedAchievements} />}
+    const isPlayingScreen = gameState !== 'idle' && userBoard && difficulty && gameMode;
 
-            {(gameState === 'playing' || (gameState === 'gameOver' && lives > 0)) && userBoard && difficulty && gameMode && (
-                <div className="w-full max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto flex flex-col">
-                    <Header 
-                        difficulty={difficulty}
-                        gameMode={gameMode} 
-                        onNewGame={handleGoToMenu}
-                        onReset={handleReset}
-                        timer={timer}
-                        lives={lives}
-                        onOpenStats={() => setIsStatsDialogOpen(true)}
-                        onToggleTheme={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
-                    />
-                    <BoardComponent 
-                        board={userBoard} 
-                        solution={solution!}
-                        selectedCell={selectedCell}
-                        onCellClick={handleCellClick}
-                        isHintActive={isHintActive}
-                        gameMode={gameMode}
-                    />
-                    <Controls
-                        onNumberClick={handleNumberInput}
-                        onErase={handleErase}
-                        onUndo={handleUndo}
-                        onNotesToggle={() => setIsNotesMode(!isNotesMode)}
-                        isNotesMode={isNotesMode}
-                        isHintActive={isHintActive}
-                        canUndo={history.length > 1}
-                        onGetHintWithAd={handleGetHintWithAd}
-                        isShowingAd={isShowingAd}
-                        selectedCellNotes={selectedCellNotes}
-                        selectedCellValue={selectedCellValue}
-                    />
+    return (
+        <div className="min-h-screen flex flex-col bg-sand dark:bg-night text-ink dark:text-sand">
+            {isPlayingScreen ? (
+                <div className={`w-full max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto flex flex-col flex-1 py-2 px-1 sm:p-4 ${containerPadding}`}>
+                    {gameState === 'won' && (
+                        <WinDialog onNewGame={handleGoToMenu} onNextGame={handleNextGame} time={timer} score={score} saga={sagaWinInfo} />
+                    )}
+                    {gameState === 'gameOver' && (
+                        <GameOverDialog
+                            onRestart={handleRestartFromGameOver}
+                            onNewGame={handleGoToMenu}
+                            onWatchAd={handleContinueWithAd}
+                            saga={activeLevel ? { lighthouseName: getLighthouseById(activeLevel.lighthouseId)?.name ?? '', pieceName: getLighthouseById(activeLevel.lighthouseId)?.pieces.find(p => p.id === activeLevel.pieceId)?.name ?? '' } : null}
+                        />
+                    )}
+                    {(gameState === 'playing' || (gameState === 'gameOver' && lives > 0)) && (
+                        <>
+                            <Header
+                                difficulty={difficulty!}
+                                gameMode={gameMode!}
+                                onNewGame={handleGoToMenu}
+                                onReset={handleReset}
+                                timer={timer}
+                                lives={lives}
+                                onToggleTheme={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+                            />
+                            <BoardComponent
+                                board={userBoard!}
+                                solution={solution!}
+                                selectedCell={selectedCell}
+                                onCellClick={handleCellClick}
+                                isHintActive={isHintActive}
+                                gameMode={gameMode!}
+                            />
+                            <Controls
+                                onNumberClick={handleNumberInput}
+                                onErase={handleErase}
+                                onUndo={handleUndo}
+                                onNotesToggle={() => setIsNotesMode(!isNotesMode)}
+                                isNotesMode={isNotesMode}
+                                isHintActive={isHintActive}
+                                canUndo={history.length > 1}
+                                onGetHintWithAd={handleGetHintWithAd}
+                                isShowingAd={isShowingAd}
+                                selectedCellNotes={selectedCellNotes}
+                                selectedCellValue={selectedCellValue}
+                                board={userBoard!}
+                            />
+                        </>
+                    )}
                 </div>
+            ) : (
+                <>
+                    <main className="flex-1 overflow-y-auto w-full max-w-lg mx-auto pb-28">
+                        {activeTab === 'camino' && <SagaMapScreen progress={progress} onPlayLevel={handlePlayLevel} />}
+                        {activeTab === 'jugar' && <NewGameDialog onStart={handleStartFreePlay} />}
+                        {activeTab === 'faros' && <LighthousesScreen progress={progress} />}
+                        {activeTab === 'logros' && <MedalsScreen stats={stats} highScores={highScores} unlockedAchievementIds={unlockedAchievements} />}
+                    </main>
+                    <BottomNav active={activeTab} onChange={setActiveTab} />
+                </>
             )}
         </div>
     );

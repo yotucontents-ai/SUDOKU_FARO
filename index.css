@@ -2,6 +2,36 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-display: 'Epilogue', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+
+  /* Lighthouse Sudoku — Tactile Nautical Modern palette */
+  --color-primary: #1b3b5f; /* Deep Abyssal Navy */
+  --color-primary-dark: #0f2338; /* pushable-button shadow */
+  --color-beacon: #e5a93c; /* Beacon Gold */
+  --color-beacon-dark: #b87e1c;
+  --color-seafoam: #4e9b8f; /* Weathered Seafoam */
+  --color-seafoam-dark: #2f6158;
+  --color-sand: #f4efeb; /* Bleached Sand */
+  --color-sand-dark: #e6e2de;
+  --color-tide: #d6e8e6; /* selected cell tint */
+  --color-amber-tint: #fdf6e2; /* related row/col/box tint */
+  --color-coral: #d34e36; /* error / conflict */
+  --color-coral-bg: #fdedea;
+  --color-ink: #1d1b19;
+  --color-ink-soft: #43474e;
+  --color-night: #0e2136; /* dark mode surface */
+  --color-night-deep: #081422;
+
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+}
+
 body {
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
 }

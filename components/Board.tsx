@@ -13,7 +13,7 @@ interface BoardProps {
 
 const BoardComponent: React.FC<BoardProps> = ({ board, solution, selectedCell, onCellClick, isHintActive, gameMode }) => {
     return (
-        <div className={`relative grid grid-cols-9 bg-slate-300 dark:bg-slate-700 border-4 border-slate-400 dark:border-slate-500 rounded-lg overflow-hidden shadow-2xl my-4 aspect-square ${isHintActive ? 'cursor-pointer' : ''}`}>
+        <div className={`relative grid grid-cols-9 bg-primary dark:bg-primary-dark border-4 border-primary dark:border-primary-dark rounded-lg overflow-hidden shadow-2xl my-4 aspect-square ${isHintActive ? 'cursor-pointer' : ''}`}>
             {board.map((row, rIdx) => 
                 row.map((cell, cIdx) => (
                     <CellComponent 

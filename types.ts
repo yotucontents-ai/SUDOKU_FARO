@@ -48,3 +48,43 @@ export interface Achievement {
     description: string;
     isUnlocked: (stats: GameStats) => boolean;
 }
+
+export interface LighthousePiece {
+    id: string;
+    name: string;
+    detail: string;
+}
+
+export interface Lighthouse {
+    id: string;
+    name: string;
+    location: string;
+    year: string;
+    description: string;
+    quote: string;
+    pieces: LighthousePiece[];
+}
+
+export interface SagaLevel {
+    id: number;
+    name: string;
+    difficulty: Difficulty;
+    gameMode: GameMode;
+    lighthouseId: string;
+    pieceId: string;
+    coinReward: number;
+}
+
+export interface LevelResult {
+    levelId: number;
+    stars: 1 | 2 | 3;
+}
+
+export interface PlayerProgress {
+    currentLevelId: number;
+    levelResults: Record<number, LevelResult>;
+    coins: number;
+    streakDays: number;
+    lastPlayedDate: string | null;
+    unlockedPieceIds: string[];
+}

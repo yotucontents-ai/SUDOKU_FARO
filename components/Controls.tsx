@@ -1,4 +1,5 @@
 import React from 'react';
+import { Cell as CellType } from '../types';
 
 interface ControlsProps {
     onNumberClick: (num: number) => void;
@@ -12,6 +13,7 @@ interface ControlsProps {
     isShowingAd: boolean;
     selectedCellNotes: number[];
     selectedCellValue: number | null;
+    board: CellType[][];
 }
 
 const PencilIcon = () => (
@@ -35,40 +37,39 @@ const UndoIcon = () => (
 );
 
 
-const LightbulbIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-    </svg>
-);
-
 const VideoIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
         <path d="M2 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zm6.5 1.5a.5.5 0 00-.832.374l-1.5 6a.5.5 0 00.832.374L11 11.236V12a.5.5 0 001 0V8a.5.5 0 00-1 0v.764L7.332 7.126a.5.5 0 00-.832-.374z" />
     </svg>
 );
 
-const Controls: React.FC<ControlsProps> = ({ onNumberClick, onErase, onUndo, onNotesToggle, isNotesMode, isHintActive, canUndo, onGetHintWithAd, isShowingAd, selectedCellNotes, selectedCellValue }) => {
-    
+const Controls: React.FC<ControlsProps> = ({ onNumberClick, onErase, onUndo, onNotesToggle, isNotesMode, isHintActive, canUndo, onGetHintWithAd, isShowingAd, selectedCellNotes, selectedCellValue, board }) => {
+
     const actionButtonClasses = "flex flex-col items-center justify-center p-2 rounded-lg transition-colors duration-200 ";
-    const enabledClass = "text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-700";
-    const disabledClass = "text-slate-400 dark:text-slate-500 cursor-not-allowed";
-    const activeClass = "bg-indigo-500 text-white dark:bg-indigo-600";
+    const enabledClass = "text-ink-soft hover:bg-sand dark:text-sand/70 dark:hover:bg-primary-dark";
+    const disabledClass = "text-ink-soft/30 dark:text-sand/20 cursor-not-allowed";
+    const activeClass = "bg-primary text-white dark:bg-seafoam-dark";
+
+    const remainingCount = (num: number) => {
+        const placed = board.flat().filter(cell => cell.value === num).length;
+        return Math.max(0, 9 - placed);
+    };
 
     return (
         <div className="flex flex-col gap-4 mt-4">
             <div className="grid grid-cols-4 gap-2 text-sm">
                 <button onClick={onUndo} className={`${actionButtonClasses} ${canUndo ? enabledClass : disabledClass}`} disabled={!canUndo}>
-                    <UndoIcon /><span className="mt-1">Undo</span>
+                    <UndoIcon /><span className="mt-1 font-semibold">Deshacer</span>
                 </button>
                  <button onClick={onErase} className={`${actionButtonClasses} ${enabledClass}`}>
-                    <EraserIcon /><span className="mt-1">Erase</span>
+                    <EraserIcon /><span className="mt-1 font-semibold">Borrar</span>
                 </button>
                 <button onClick={onNotesToggle} className={`${actionButtonClasses} ${isNotesMode ? activeClass : enabledClass}`}>
-                    <PencilIcon /><span className="mt-1">Notes</span>
+                    <PencilIcon /><span className="mt-1 font-semibold">Notas</span>
                 </button>
-                <button 
-                    onClick={onGetHintWithAd} 
-                    className={`${actionButtonClasses} ${ (isHintActive || isShowingAd) ? disabledClass : 'text-yellow-600 hover:bg-slate-200 dark:text-yellow-400 dark:hover:bg-slate-700'}`} 
+                <button
+                    onClick={onGetHintWithAd}
+                    className={`${actionButtonClasses} ${ (isHintActive || isShowingAd) ? disabledClass : 'text-beacon-dark dark:text-beacon hover:bg-sand dark:hover:bg-primary-dark'}`}
                     disabled={isHintActive || isShowingAd}
                 >
                     {isShowingAd ? (
@@ -79,8 +80,8 @@ const Controls: React.FC<ControlsProps> = ({ onNumberClick, onErase, onUndo, onN
                     ) : (
                         <VideoIcon />
                     )}
-                    <span className="mt-1">
-                        {isShowingAd ? 'Loading...' : (isHintActive ? 'Use Hint' : 'Get Hint')}
+                    <span className="mt-1 font-semibold">
+                        {isShowingAd ? 'Cargando...' : (isHintActive ? 'Usar Pista' : 'Haz Faro')}
                     </span>
                 </button>
             </div>
@@ -88,20 +89,25 @@ const Controls: React.FC<ControlsProps> = ({ onNumberClick, onErase, onUndo, onN
                 {Array.from({ length: 9 }, (_, i) => i + 1).map(num => {
                     const isNoteActive = isNotesMode && selectedCellNotes.includes(num);
                     const isSelectedValue = !isNotesMode && selectedCellValue === num && selectedCellValue !== 0;
+                    const remaining = remainingCount(num);
+                    const isDone = remaining === 0;
                     return (
-                        <button
-                            key={num}
-                            onClick={(e) => {
-                                onNumberClick(num);
-                                (e.currentTarget as HTMLElement).blur();
-                            }}
-                            className={`
-                                ${(isNoteActive || isSelectedValue) ? 'bg-indigo-500 text-white dark:bg-indigo-600' : 'bg-slate-100 text-blue-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-cyan-400 dark:hover:bg-slate-700'}
-                                font-bold text-2xl sm:text-3xl rounded-lg aspect-square flex items-center justify-center transition-all duration-200 focus:outline-none shadow-md
-                            `}
-                        >
-                            {num}
-                        </button>
+                        <div key={num} className="flex flex-col items-center gap-0.5">
+                            <button
+                                onClick={(e) => {
+                                    onNumberClick(num);
+                                    (e.currentTarget as HTMLElement).blur();
+                                }}
+                                className={`
+                                    w-full
+                                    ${(isNoteActive || isSelectedValue) ? 'bg-primary text-white dark:bg-seafoam-dark' : isDone ? 'bg-sand text-ink-soft/40 dark:bg-night-deep dark:text-sand/25' : 'bg-white text-primary hover:bg-amber-tint dark:bg-night-deep dark:text-beacon dark:hover:bg-primary-dark'}
+                                    font-display font-bold text-2xl sm:text-3xl rounded-lg aspect-square flex items-center justify-center transition-all duration-200 focus:outline-none shadow-md
+                                `}
+                            >
+                                {num}
+                            </button>
+                            <span className="text-[10px] font-bold text-ink-soft/60 dark:text-sand/40">{remaining} rest.</span>
+                        </div>
                     )
                 })}
             </div>
