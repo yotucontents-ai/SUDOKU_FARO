@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Difficulty, PlayerProgress, SagaLevel } from '../types';
 import { LIGHTHOUSES, SAGA_LEVELS, getLevelsForLighthouse, getLighthouseById } from '../services/saga';
 
@@ -80,9 +80,11 @@ const LevelNode: React.FC<{
     spot: { xPct: number; bottom: number };
     isSelected: boolean;
     onSelect: () => void;
-}> = ({ level, status, stars, spot, isSelected, onSelect }) => {
+    nodeRef?: React.RefObject<HTMLDivElement>;
+}> = ({ level, status, stars, spot, isSelected, onSelect, nodeRef }) => {
     return (
         <div
+            ref={nodeRef}
             className="absolute flex flex-col items-center -translate-x-1/2"
             style={{ left: `${spot.xPct}%`, bottom: `${spot.bottom}px` }}
         >
@@ -127,9 +129,21 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
     const [selectedLevelId, setSelectedLevelId] = useState<number | null>(progress.currentLevelId);
     const selectedLevel = SAGA_LEVELS.find(l => l.id === selectedLevelId) ?? null;
     const selectedLighthouse = selectedLevel ? getLighthouseById(selectedLevel.lighthouseId) : null;
+    const currentNodeRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const t = window.setTimeout(() => {
+            currentNodeRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
+        }, 50);
+        return () => window.clearTimeout(t);
+    }, [progress.currentLevelId]);
+
+    // El farero avanza de abajo hacia arriba: el faro activo va al fondo de la
+    // pantalla y los siguientes (aún bloqueados) quedan más arriba.
+    const orderedLighthouses = [...LIGHTHOUSES].reverse();
 
     return (
-        <div className="flex flex-col w-full">
+        <div className="flex flex-col w-full pb-48">
             <div className="px-4 pt-4">
                 <div className="flex items-center justify-between mb-1">
                     <h1 className="font-display text-2xl font-bold text-primary dark:text-sand">Camino del Farero</h1>
@@ -145,7 +159,7 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
                 <p className="text-sm text-ink-soft dark:text-sand/70">Resolvé sudokus para restaurar faros reales, uno por uno.</p>
             </div>
 
-            {LIGHTHOUSES.map(lighthouse => {
+            {orderedLighthouses.map(lighthouse => {
                 const levels = getLevelsForLighthouse(lighthouse.id);
                 const piecesFound = lighthouse.pieces.filter(p => progress.unlockedPieceIds.includes(p.id)).length;
                 const isComplete = piecesFound === lighthouse.pieces.length;
@@ -206,25 +220,29 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
                                 <path d={PATH_D} fill="none" stroke="currentColor" className="text-sand-dark dark:text-white/10" strokeWidth="10" strokeDasharray="1 9" strokeLinecap="round" />
                                 <path d={PATH_D} fill="none" stroke="currentColor" className="text-primary/25 dark:text-beacon/20" strokeWidth="3" strokeDasharray="5 7" strokeLinecap="round" />
                             </svg>
-                            {levels.map((level, i) => (
-                                <LevelNode
-                                    key={level.id}
-                                    level={level}
-                                    status={nodeStatus(level, progress)}
-                                    stars={progress.levelResults[level.id]?.stars ?? 0}
-                                    spot={NODE_SPOTS[i]}
-                                    isSelected={selectedLevelId === level.id}
-                                    onSelect={() => setSelectedLevelId(level.id)}
-                                />
-                            ))}
+                            {levels.map((level, i) => {
+                                const status = nodeStatus(level, progress);
+                                return (
+                                    <LevelNode
+                                        key={level.id}
+                                        level={level}
+                                        status={status}
+                                        stars={progress.levelResults[level.id]?.stars ?? 0}
+                                        spot={NODE_SPOTS[i]}
+                                        isSelected={selectedLevelId === level.id}
+                                        onSelect={() => setSelectedLevelId(level.id)}
+                                        nodeRef={status === 'current' ? currentNodeRef : undefined}
+                                    />
+                                );
+                            })}
                         </div>
                     </div>
                 );
             })}
 
             {selectedLevel && selectedLighthouse && nodeStatus(selectedLevel, progress) !== 'locked' && (
-                <div className="sticky bottom-20 inset-x-0 px-4 mt-2 z-30">
-                    <div className="bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.18)] flex flex-col gap-2 border-t border-sand-dark dark:border-white/10">
+                <div className="fixed bottom-[4.75rem] inset-x-0 px-4 z-30 pointer-events-none">
+                    <div className="max-w-lg mx-auto bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.25)] flex flex-col gap-2 border border-sand-dark dark:border-white/10 pointer-events-auto">
                         <div className="flex items-center justify-between">
                             <div>
                                 <div className="flex items-center gap-1.5">
@@ -247,7 +265,6 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
                     </div>
                 </div>
             )}
-            <div className="h-4" />
         </div>
     );
 };
