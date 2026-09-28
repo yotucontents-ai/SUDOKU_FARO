@@ -212,6 +212,11 @@ const App: React.FC = () => {
             newBoard[row][col].value = solution[row][col];
             newBoard[row][col].notes = [];
             updateBoard(newBoard);
+
+            const isBoardFull = newBoard.every((r: CellType[]) => r.every(cell => cell.value !== 0));
+            if (isBoardFull) {
+                checkBoardCompletion(newBoard);
+            }
         }
         setIsHintActive(false);
     };
