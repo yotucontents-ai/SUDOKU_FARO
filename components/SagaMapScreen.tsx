@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Difficulty, PlayerProgress, SagaLevel } from '../types';
 import { LIGHTHOUSES, SAGA_LEVELS, getLevelsForLighthouse, getLighthouseById } from '../services/saga';
+import PieceIcon from './PieceIcon';
 
 interface SagaMapScreenProps {
     progress: PlayerProgress;
@@ -110,8 +111,10 @@ const LevelNode: React.FC<{
                     <span className="absolute -inset-1 rounded-full bg-beacon/20 animate-ping pointer-events-none" />
                 )}
             </button>
-            <span className={`font-body text-[11px] font-bold mt-1 px-2 py-0.5 rounded-full text-center max-w-[6.5rem] leading-tight whitespace-nowrap
-                ${status === 'locked' ? 'text-ink-soft/60 dark:text-sand/40' : status === 'current' ? 'bg-beacon text-primary' : 'bg-white dark:bg-night-deep text-ink-soft dark:text-sand/80 shadow-sm'}`}
+            <span
+                onClick={status !== 'locked' ? onSelect : undefined}
+                className={`font-body text-[11px] font-bold mt-1 px-2 py-0.5 rounded-full text-center max-w-[6.5rem] leading-tight whitespace-nowrap
+                ${status === 'locked' ? 'text-ink-soft/60 dark:text-sand/40' : status === 'current' ? 'bg-beacon text-primary cursor-pointer' : 'bg-white dark:bg-night-deep text-ink-soft dark:text-sand/80 shadow-sm cursor-pointer'}`}
             >
                 {level.name}
             </span>
@@ -234,31 +237,64 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
                 );
             })}
 
-            {selectedLevel && selectedLighthouse && nodeStatus(selectedLevel, progress) !== 'locked' && (
-                <div className="fixed bottom-[4.75rem] inset-x-0 px-4 z-30 pointer-events-none">
-                    <div className="max-w-lg mx-auto bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.25)] flex flex-col gap-2 border border-sand-dark dark:border-white/10 pointer-events-auto">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <div className="flex items-center gap-1.5">
-                                    <span className="bg-sand dark:bg-night-deep text-ink-soft dark:text-sand/80 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Nivel {selectedLevel.id}</span>
-                                    <span className="bg-tide dark:bg-seafoam-dark/40 text-primary dark:text-seafoam text-[10px] font-bold px-2 py-0.5 rounded-full">{difficultyLabel(selectedLevel.difficulty)}</span>
+            {selectedLevel && selectedLighthouse && nodeStatus(selectedLevel, progress) !== 'locked' && (() => {
+                const status = nodeStatus(selectedLevel, progress);
+                const piece = selectedLighthouse.pieces.find(p => p.id === selectedLevel.pieceId);
+                const stars = progress.levelResults[selectedLevel.id]?.stars ?? 0;
+
+                if (status === 'completed' && piece) {
+                    return (
+                        <div className="fixed bottom-[4.75rem] inset-x-0 px-4 z-30 pointer-events-none">
+                            <div className="max-w-lg mx-auto bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.25)] flex items-center gap-3 border border-sand-dark dark:border-white/10 pointer-events-auto">
+                                <div className="w-16 h-16 rounded-xl bg-gradient-to-b from-primary to-primary-dark flex items-center justify-center shrink-0 text-beacon shadow-inner">
+                                    <PieceIcon kind={piece.kind} className="h-8 w-8" />
                                 </div>
-                                <h3 className="font-display text-lg font-bold text-primary dark:text-sand mt-1">{selectedLevel.name}</h3>
-                            </div>
-                            <div className="text-right">
-                                <span className="block text-[10px] uppercase text-ink-soft dark:text-sand/60">Premio</span>
-                                <span className="font-bold text-sm text-beacon-dark dark:text-beacon">🐚 +{selectedLevel.coinReward}</span>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="bg-sand dark:bg-night-deep text-ink-soft dark:text-sand/80 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Nivel {selectedLevel.id}</span>
+                                        <span className="flex gap-0.5">{[1, 2, 3].map(i => <StarIcon key={i} filled={i <= stars} />)}</span>
+                                    </div>
+                                    <h3 className="font-display font-bold text-primary dark:text-sand truncate">{piece.name}</h3>
+                                    <p className="text-xs text-ink-soft dark:text-sand/60 truncate">{piece.detail}</p>
+                                </div>
+                                <button
+                                    onClick={() => onPlayLevel(selectedLevel)}
+                                    title="Volver a jugar este nivel"
+                                    className="shrink-0 p-2.5 rounded-full bg-sand dark:bg-night-deep text-primary dark:text-beacon hover:opacity-80 transition-opacity"
+                                >
+                                    <PlayIcon />
+                                </button>
                             </div>
                         </div>
-                        <button
-                            onClick={() => onPlayLevel(selectedLevel)}
-                            className="w-full bg-gradient-to-r from-beacon to-beacon-dark text-primary py-3 rounded-xl font-display font-bold shadow-[0_5px_0_#8a5c14] active:translate-y-1 active:shadow-none flex items-center justify-center gap-2 transition-all"
-                        >
-                            <PlayIcon /> Jugar Nivel {selectedLevel.id}
-                        </button>
+                    );
+                }
+
+                return (
+                    <div className="fixed bottom-[4.75rem] inset-x-0 px-4 z-30 pointer-events-none">
+                        <div className="max-w-lg mx-auto bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.25)] flex flex-col gap-2 border border-sand-dark dark:border-white/10 pointer-events-auto">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="bg-sand dark:bg-night-deep text-ink-soft dark:text-sand/80 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Nivel {selectedLevel.id}</span>
+                                        <span className="bg-tide dark:bg-seafoam-dark/40 text-primary dark:text-seafoam text-[10px] font-bold px-2 py-0.5 rounded-full">{difficultyLabel(selectedLevel.difficulty)}</span>
+                                    </div>
+                                    <h3 className="font-display text-lg font-bold text-primary dark:text-sand mt-1">{selectedLevel.name}</h3>
+                                </div>
+                                <div className="text-right">
+                                    <span className="block text-[10px] uppercase text-ink-soft dark:text-sand/60">Premio</span>
+                                    <span className="font-bold text-sm text-beacon-dark dark:text-beacon">🐚 +{selectedLevel.coinReward}</span>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => onPlayLevel(selectedLevel)}
+                                className="w-full bg-gradient-to-r from-beacon to-beacon-dark text-primary py-3 rounded-xl font-display font-bold shadow-[0_5px_0_#8a5c14] active:translate-y-1 active:shadow-none flex items-center justify-center gap-2 transition-all"
+                            >
+                                <PlayIcon /> Jugar Nivel {selectedLevel.id}
+                            </button>
+                        </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
         </div>
     );
 };
