@@ -13,9 +13,17 @@ import NewGameDialog from './components/NewGameDialog';
 import WinDialog, { SagaWinInfo } from './components/WinDialog';
 import GameOverDialog from './components/GameOverDialog';
 import BottomNav, { TabId } from './components/BottomNav';
+import TopBar from './components/TopBar';
 import SagaMapScreen from './components/SagaMapScreen';
 import LighthousesScreen from './components/LighthousesScreen';
 import MedalsScreen from './components/MedalsScreen';
+
+const TAB_TITLES: Record<TabId, string> = {
+    camino: 'Camino',
+    jugar: 'Jugar',
+    faros: 'Faros',
+    logros: 'Logros',
+};
 
 const createBoardFromRaw = (rawBoard: BoardType): CellType[][] => {
     const board: CellType[][] = rawBoard.map((row, rIdx) =>
@@ -439,10 +447,11 @@ const App: React.FC = () => {
                 </div>
             ) : (
                 <>
-                    <main className="flex-1 overflow-y-auto w-full max-w-lg mx-auto pb-28">
+                    <TopBar title={TAB_TITLES[activeTab]} currentLevelId={progress.currentLevelId} coins={progress.coins} streakDays={progress.streakDays} />
+                    <main className="flex-1 overflow-y-auto w-full max-w-lg mx-auto pt-16 pb-28">
                         {activeTab === 'camino' && <SagaMapScreen progress={progress} onPlayLevel={handlePlayLevel} />}
                         {activeTab === 'jugar' && <NewGameDialog onStart={handleStartFreePlay} />}
-                        {activeTab === 'faros' && <LighthousesScreen progress={progress} />}
+                        {activeTab === 'faros' && <LighthousesScreen progress={progress} onGoToCamino={() => setActiveTab('camino')} />}
                         {activeTab === 'logros' && <MedalsScreen stats={stats} highScores={highScores} unlockedAchievementIds={unlockedAchievements} />}
                     </main>
                     <BottomNav active={activeTab} onChange={setActiveTab} />
