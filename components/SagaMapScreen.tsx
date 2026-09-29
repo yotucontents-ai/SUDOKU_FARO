@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Difficulty, PlayerProgress, SagaLevel } from '../types';
 import { LIGHTHOUSES, SAGA_LEVELS, getLevelsForLighthouse, getLighthouseById } from '../services/saga';
-import PieceIcon from './PieceIcon';
+import PieceRevealModal from './PieceRevealModal';
 
 interface SagaMapScreenProps {
     progress: PlayerProgress;
@@ -84,11 +84,11 @@ const LevelNode: React.FC<{
             style={{ left: `${spot.xPct}%`, bottom: `${spot.bottom}px` }}
         >
             {status === 'current' && (
-                <div className="relative -mb-3 flex flex-col items-center animate-bounce">
-                    <div className="w-11 h-11 rounded-full bg-beacon p-0.5 shadow-[0_4px_14px_rgba(229,169,60,0.6)]">
+                <div className="relative -mb-4 flex flex-col items-center animate-bounce z-20">
+                    <div className="w-20 h-20 rounded-full bg-beacon p-1 shadow-[0_4px_18px_rgba(229,169,60,0.65)]">
                         <img src="/farero-avatar.png" alt="El Farero" className="w-full h-full rounded-full object-cover" />
                     </div>
-                    <div className="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[7px] border-t-beacon -mt-0.5" />
+                    <div className="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[9px] border-t-beacon -mt-0.5" />
                 </div>
             )}
             {status === 'completed' && (
@@ -124,8 +124,13 @@ const LevelNode: React.FC<{
 
 const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) => {
     const [selectedLevelId, setSelectedLevelId] = useState<number | null>(progress.currentLevelId);
-    const selectedLevel = SAGA_LEVELS.find(l => l.id === selectedLevelId) ?? null;
-    const selectedLighthouse = selectedLevel ? getLighthouseById(selectedLevel.lighthouseId) : null;
+    const [pieceModalLevelId, setPieceModalLevelId] = useState<number | null>(null);
+    const currentLevel = SAGA_LEVELS.find(l => l.id === progress.currentLevelId) ?? null;
+    const pieceModalLevel = SAGA_LEVELS.find(l => l.id === pieceModalLevelId) ?? null;
+    const pieceModalLighthouse = pieceModalLevel ? getLighthouseById(pieceModalLevel.lighthouseId) : null;
+    const pieceModalPiece = pieceModalLighthouse && pieceModalLevel
+        ? pieceModalLighthouse.pieces.find(p => p.id === pieceModalLevel.pieceId)
+        : null;
     const currentNodeRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -227,7 +232,10 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
                                         stars={progress.levelResults[level.id]?.stars ?? 0}
                                         spot={NODE_SPOTS[i]}
                                         isSelected={selectedLevelId === level.id}
-                                        onSelect={() => setSelectedLevelId(level.id)}
+                                        onSelect={() => {
+                                            setSelectedLevelId(level.id);
+                                            if (status === 'completed') setPieceModalLevelId(level.id);
+                                        }}
                                         nodeRef={status === 'current' ? currentNodeRef : undefined}
                                     />
                                 );
@@ -237,64 +245,45 @@ const SagaMapScreen: React.FC<SagaMapScreenProps> = ({ progress, onPlayLevel }) 
                 );
             })}
 
-            {selectedLevel && selectedLighthouse && nodeStatus(selectedLevel, progress) !== 'locked' && (() => {
-                const status = nodeStatus(selectedLevel, progress);
-                const piece = selectedLighthouse.pieces.find(p => p.id === selectedLevel.pieceId);
-                const stars = progress.levelResults[selectedLevel.id]?.stars ?? 0;
-
-                if (status === 'completed' && piece) {
-                    return (
-                        <div className="fixed bottom-[4.75rem] inset-x-0 px-4 z-30 pointer-events-none">
-                            <div className="max-w-lg mx-auto bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.25)] flex items-center gap-3 border border-sand-dark dark:border-white/10 pointer-events-auto">
-                                <div className="w-16 h-16 rounded-xl bg-gradient-to-b from-primary to-primary-dark flex items-center justify-center shrink-0 text-beacon shadow-inner">
-                                    <PieceIcon kind={piece.kind} className="h-8 w-8" />
+            {currentLevel && (
+                <div className="fixed bottom-[4.75rem] inset-x-0 px-4 z-30 pointer-events-none">
+                    <div className="max-w-lg mx-auto bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.25)] flex flex-col gap-2 border border-sand-dark dark:border-white/10 pointer-events-auto">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <div className="flex items-center gap-1.5">
+                                    <span className="bg-sand dark:bg-night-deep text-ink-soft dark:text-sand/80 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Nivel {currentLevel.id}</span>
+                                    <span className="bg-tide dark:bg-seafoam-dark/40 text-primary dark:text-seafoam text-[10px] font-bold px-2 py-0.5 rounded-full">{difficultyLabel(currentLevel.difficulty)}</span>
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        <span className="bg-sand dark:bg-night-deep text-ink-soft dark:text-sand/80 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Nivel {selectedLevel.id}</span>
-                                        <span className="flex gap-0.5">{[1, 2, 3].map(i => <StarIcon key={i} filled={i <= stars} />)}</span>
-                                    </div>
-                                    <h3 className="font-display font-bold text-primary dark:text-sand truncate">{piece.name}</h3>
-                                    <p className="text-xs text-ink-soft dark:text-sand/60 truncate">{piece.detail}</p>
-                                </div>
-                                <button
-                                    onClick={() => onPlayLevel(selectedLevel)}
-                                    title="Volver a jugar este nivel"
-                                    className="shrink-0 p-2.5 rounded-full bg-sand dark:bg-night-deep text-primary dark:text-beacon hover:opacity-80 transition-opacity"
-                                >
-                                    <PlayIcon />
-                                </button>
+                                <h3 className="font-display text-lg font-bold text-primary dark:text-sand mt-1">{currentLevel.name}</h3>
+                            </div>
+                            <div className="text-right">
+                                <span className="block text-[10px] uppercase text-ink-soft dark:text-sand/60">Premio</span>
+                                <span className="font-bold text-sm text-beacon-dark dark:text-beacon">🐚 +{currentLevel.coinReward}</span>
                             </div>
                         </div>
-                    );
-                }
-
-                return (
-                    <div className="fixed bottom-[4.75rem] inset-x-0 px-4 z-30 pointer-events-none">
-                        <div className="max-w-lg mx-auto bg-white/95 dark:bg-primary-dark/95 backdrop-blur-md rounded-2xl p-4 shadow-[0_12px_36px_rgba(0,37,71,0.25)] flex flex-col gap-2 border border-sand-dark dark:border-white/10 pointer-events-auto">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="bg-sand dark:bg-night-deep text-ink-soft dark:text-sand/80 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Nivel {selectedLevel.id}</span>
-                                        <span className="bg-tide dark:bg-seafoam-dark/40 text-primary dark:text-seafoam text-[10px] font-bold px-2 py-0.5 rounded-full">{difficultyLabel(selectedLevel.difficulty)}</span>
-                                    </div>
-                                    <h3 className="font-display text-lg font-bold text-primary dark:text-sand mt-1">{selectedLevel.name}</h3>
-                                </div>
-                                <div className="text-right">
-                                    <span className="block text-[10px] uppercase text-ink-soft dark:text-sand/60">Premio</span>
-                                    <span className="font-bold text-sm text-beacon-dark dark:text-beacon">🐚 +{selectedLevel.coinReward}</span>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => onPlayLevel(selectedLevel)}
-                                className="w-full bg-gradient-to-r from-beacon to-beacon-dark text-primary py-3 rounded-xl font-display font-bold shadow-[0_5px_0_#8a5c14] active:translate-y-1 active:shadow-none flex items-center justify-center gap-2 transition-all"
-                            >
-                                <PlayIcon /> Jugar Nivel {selectedLevel.id}
-                            </button>
-                        </div>
+                        <button
+                            onClick={() => onPlayLevel(currentLevel)}
+                            className="w-full bg-gradient-to-r from-beacon to-beacon-dark text-primary py-3 rounded-xl font-display font-bold shadow-[0_5px_0_#8a5c14] active:translate-y-1 active:shadow-none flex items-center justify-center gap-2 transition-all"
+                        >
+                            <PlayIcon /> Jugar Nivel {currentLevel.id}
+                        </button>
                     </div>
-                );
-            })()}
+                </div>
+            )}
+
+            {pieceModalLevel && pieceModalPiece && (
+                <PieceRevealModal
+                    levelId={pieceModalLevel.id}
+                    levelName={pieceModalLevel.name}
+                    stars={progress.levelResults[pieceModalLevel.id]?.stars ?? 0}
+                    piece={pieceModalPiece}
+                    onClose={() => setPieceModalLevelId(null)}
+                    onReplay={() => {
+                        setPieceModalLevelId(null);
+                        onPlayLevel(pieceModalLevel);
+                    }}
+                />
+            )}
         </div>
     );
 };
