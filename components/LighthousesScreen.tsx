@@ -1,20 +1,15 @@
 import React from 'react';
 import { PlayerProgress } from '../types';
 import { LIGHTHOUSES, getLevelsForLighthouse } from '../services/saga';
+import PieceIcon from './PieceIcon';
 
 interface LighthousesScreenProps {
     progress: PlayerProgress;
 }
 
-const CheckIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-seafoam" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+const CheckBadge = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
-);
-
-const CircleIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-ink-soft/40 dark:text-sand/30" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <circle cx="12" cy="12" r="8" />
     </svg>
 );
 
@@ -73,18 +68,32 @@ const LighthousesScreen: React.FC<LighthousesScreenProps> = ({ progress }) => {
                                         {isLocked && <span className="text-[10px] font-bold text-ink-soft dark:text-sand/50 bg-sand-dark dark:bg-primary-dark px-2 py-0.5 rounded-full shrink-0">Bloqueado</span>}
                                     </div>
                                     <p className="text-xs text-ink-soft dark:text-sand/60 mt-0.5">{lighthouse.location} · {lighthouse.year}</p>
-                                    {!isLocked && <p className="text-xs text-ink-soft dark:text-sand/70 mt-1.5 italic">{lighthouse.quote}</p>}
+                                    {!isLocked && !isComplete && <p className="text-xs text-ink-soft dark:text-sand/70 mt-1.5 italic">{lighthouse.quote}</p>}
                                 </div>
                             </div>
+
+                            {isComplete && (
+                                <div className="mt-3 bg-seafoam/10 border border-seafoam/25 rounded-lg p-3">
+                                    <span className="block text-[10px] font-bold uppercase text-seafoam-dark dark:text-seafoam tracking-wide mb-1">Historia del Faro</span>
+                                    <p className="text-xs text-ink dark:text-sand/80 leading-snug">{lighthouse.description}</p>
+                                    <p className="text-[11px] italic text-ink-soft dark:text-sand/50 mt-1.5">{lighthouse.quote}</p>
+                                </div>
+                            )}
+
                             {!isLocked && (
-                                <div className="mt-3 space-y-1.5">
+                                <div className="mt-3 grid grid-cols-2 gap-2">
                                     {lighthouse.pieces.map(piece => {
                                         const owned = progress.unlockedPieceIds.includes(piece.id);
                                         return (
-                                            <div key={piece.id} className="flex items-center gap-2 text-sm">
-                                                {owned ? <CheckIcon /> : <CircleIcon />}
-                                                <span className={owned ? 'text-ink dark:text-sand font-semibold' : 'text-ink-soft/70 dark:text-sand/40'}>{piece.name}</span>
-                                                {owned && <span className="text-xs text-ink-soft dark:text-sand/50">— {piece.detail}</span>}
+                                            <div key={piece.id} className={`flex items-center gap-2 p-2 rounded-lg text-sm ${owned ? 'bg-sand dark:bg-primary-dark/40' : ''}`}>
+                                                <div className={`relative shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${owned ? 'bg-primary text-beacon' : 'bg-sand-dark dark:bg-primary-dark text-ink-soft/40 dark:text-sand/25'}`}>
+                                                    <PieceIcon kind={piece.kind} className="h-4 w-4" />
+                                                    {owned && <span className="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-seafoam flex items-center justify-center"><CheckBadge /></span>}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <span className={`block truncate font-semibold ${owned ? 'text-ink dark:text-sand' : 'text-ink-soft/60 dark:text-sand/35'}`}>{piece.name}</span>
+                                                    {owned && <span className="block text-[11px] text-ink-soft dark:text-sand/50 truncate">{piece.detail}</span>}
+                                                </div>
                                             </div>
                                         );
                                     })}

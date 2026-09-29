@@ -37,13 +37,6 @@ const BeaconIcon = () => (
     </svg>
 );
 
-const CompassIcon = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <circle cx="12" cy="12" r="9" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M14.5 9.5l-2 5-3-5 5 0z" />
-    </svg>
-);
-
 const PlayIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
         <path d="M6 4l10 6-10 6V4z" />
@@ -91,8 +84,8 @@ const LevelNode: React.FC<{
         >
             {status === 'current' && (
                 <div className="relative -mb-3 flex flex-col items-center animate-bounce">
-                    <div className="w-10 h-10 rounded-full bg-beacon shadow-[0_4px_14px_rgba(229,169,60,0.6)] flex items-center justify-center text-primary">
-                        <CompassIcon />
+                    <div className="w-11 h-11 rounded-full bg-beacon p-0.5 shadow-[0_4px_14px_rgba(229,169,60,0.6)]">
+                        <img src="/farero-avatar.png" alt="El Farero" className="w-full h-full rounded-full object-cover" />
                     </div>
                     <div className="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[7px] border-t-beacon -mt-0.5" />
                 </div>

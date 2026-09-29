@@ -49,10 +49,13 @@ export interface Achievement {
     isUnlocked: (stats: GameStats) => boolean;
 }
 
+export type PieceKind = 'structure' | 'optics' | 'signal' | 'legacy';
+
 export interface LighthousePiece {
     id: string;
     name: string;
     detail: string;
+    kind: PieceKind;
 }
 
 export interface Lighthouse {

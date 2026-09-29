@@ -341,7 +341,11 @@ const App: React.FC = () => {
                     stars,
                     coins: activeLevel.coinReward,
                     pieceName: piece?.name ?? '',
+                    pieceDetail: piece?.detail ?? '',
+                    pieceKind: piece?.kind ?? 'structure',
                     lighthouseName: lighthouse?.name ?? '',
+                    lighthouseDescription: lighthouse?.description ?? '',
+                    lighthouseQuote: lighthouse?.quote ?? '',
                     isLighthouseComplete,
                     hasNextLevel,
                 });

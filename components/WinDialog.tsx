@@ -1,10 +1,16 @@
 import React from 'react';
+import { PieceKind } from '../types';
+import PieceIcon, { pieceKindLabel } from './PieceIcon';
 
 export interface SagaWinInfo {
     stars: 1 | 2 | 3;
     coins: number;
     pieceName: string;
+    pieceDetail: string;
+    pieceKind: PieceKind;
     lighthouseName: string;
+    lighthouseDescription: string;
+    lighthouseQuote: string;
     isLighthouseComplete: boolean;
     hasNextLevel: boolean;
 }
@@ -31,23 +37,35 @@ const StarIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
 
 const WinDialog: React.FC<WinDialogProps> = ({ onNewGame, onNextGame, time, score, saga }) => {
     return (
-        <div className="fixed inset-0 bg-primary/70 dark:bg-black/70 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-night-deep p-8 rounded-2xl shadow-2xl text-center w-full max-w-sm transform transition-all animate-fade-in-up">
-                <div className="text-6xl mb-4">{saga ? '🏮' : '🎉'}</div>
+        <div className="fixed inset-0 bg-primary/70 dark:bg-black/70 flex items-center justify-center z-50 p-4 overflow-y-auto">
+            <div className="bg-white dark:bg-night-deep p-6 sm:p-8 rounded-2xl shadow-2xl text-center w-full max-w-sm my-8 transform transition-all animate-fade-in-up">
+                {!saga && <div className="text-6xl mb-4">🎉</div>}
                 <h2 className="font-display text-3xl font-bold mb-2 text-primary dark:text-beacon">
                     {saga ? '¡Faro Iluminado!' : '¡Felicitaciones!'}
                 </h2>
                 <p className="text-ink-soft dark:text-sand/60 mb-4">
-                    {saga ? `Recuperaste "${saga.pieceName}" para el ${saga.lighthouseName}.` : 'Completaste el rompecabezas con éxito.'}
+                    {saga ? `Recuperaste una pieza para el ${saga.lighthouseName}.` : 'Completaste el rompecabezas con éxito.'}
                 </p>
 
                 {saga && (
-                    <div className="flex justify-center gap-1 mb-4">
-                        {[1, 2, 3].map(i => <StarIcon key={i} filled={i <= saga.stars} />)}
-                    </div>
+                    <>
+                        <div className="flex justify-center gap-1 mb-4">
+                            {[1, 2, 3].map(i => <StarIcon key={i} filled={i <= saga.stars} />)}
+                        </div>
+
+                        <div className="mb-4 mx-auto w-36 h-36 rounded-2xl bg-gradient-to-b from-primary to-primary-dark flex flex-col items-center justify-center gap-2 shadow-[0_10px_24px_rgba(27,59,95,0.35)] relative overflow-hidden">
+                            <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-beacon/20 rounded-full blur-xl pointer-events-none" />
+                            <div className="w-16 h-16 rounded-full bg-beacon/20 flex items-center justify-center text-beacon relative z-10">
+                                <PieceIcon kind={saga.pieceKind} className="h-9 w-9" />
+                            </div>
+                            <span className="text-[10px] uppercase tracking-wider text-beacon font-bold relative z-10">{pieceKindLabel[saga.pieceKind]}</span>
+                        </div>
+                        <h4 className="font-display font-bold text-lg text-primary dark:text-sand">{saga.pieceName}</h4>
+                        <p className="text-xs text-ink-soft dark:text-sand/60 mb-4">{saga.pieceDetail}</p>
+                    </>
                 )}
 
-                <div className="flex justify-around bg-sand dark:bg-primary-dark/40 p-4 rounded-lg mb-6">
+                <div className="flex justify-around bg-sand dark:bg-primary-dark/40 p-4 rounded-lg mb-4">
                     <div>
                         <p className="text-sm text-ink-soft dark:text-sand/60">Tiempo</p>
                         <p className="text-2xl font-display font-bold text-ink dark:text-sand">{formatTime(time)}</p>
@@ -59,8 +77,10 @@ const WinDialog: React.FC<WinDialogProps> = ({ onNewGame, onNextGame, time, scor
                 </div>
 
                 {saga?.isLighthouseComplete && (
-                    <div className="mb-6 bg-seafoam/15 border border-seafoam/30 rounded-lg p-3 text-sm text-seafoam-dark dark:text-seafoam font-bold">
-                        ⚓ ¡{saga.lighthouseName} restaurado por completo!
+                    <div className="mb-6 bg-seafoam/10 border border-seafoam/30 rounded-xl p-4 text-left">
+                        <span className="block text-xs font-bold uppercase text-seafoam-dark dark:text-seafoam tracking-wide mb-1">⚓ {saga.lighthouseName} — Restaurado</span>
+                        <p className="text-sm text-ink dark:text-sand/80 leading-snug">{saga.lighthouseDescription}</p>
+                        <p className="text-xs italic text-ink-soft dark:text-sand/50 mt-2">{saga.lighthouseQuote}</p>
                     </div>
                 )}
 
