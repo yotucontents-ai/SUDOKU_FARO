@@ -98,19 +98,19 @@ const LighthousesScreen: React.FC<LighthousesScreenProps> = ({ progress, onGoToC
                                 <p className="text-xs text-white/70 mt-0.5">{featured.description}</p>
                             </div>
 
-                            <div className="relative w-full h-28 rounded-lg overflow-hidden bg-primary-dark/60 shadow-inner my-1 flex flex-col items-center justify-center">
+                            <div className="relative w-full rounded-lg overflow-hidden bg-primary-dark/60 shadow-inner my-1 flex flex-col items-center justify-center gap-2 py-4">
                                 <div className="relative flex items-center justify-center">
                                     <div className="absolute w-14 h-14 bg-beacon/30 rounded-full animate-ping pointer-events-none" />
                                     <div className="w-11 h-11 rounded-full bg-beacon text-primary flex items-center justify-center shadow-lg shadow-beacon/40">
                                         <BeaconIcon className="h-6 w-6" />
                                     </div>
                                 </div>
-                                <span className="text-[10px] text-beacon mt-1.5 font-bold tracking-wider uppercase bg-primary/70 px-2 py-0.5 rounded backdrop-blur-sm max-w-[90%] truncate">
+                                <span className="text-[10px] text-beacon font-bold tracking-wider uppercase bg-primary/70 px-2 py-0.5 rounded backdrop-blur-sm max-w-[90%] truncate text-center">
                                     {isComplete ? '¡Restauración Completa!' : `Próxima pieza: ${nextPiece?.name ?? ''}`}
                                 </span>
-                                <div className="absolute bottom-2 left-2 bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[11px] font-bold flex items-center gap-1.5">
+                                <span className="bg-white/15 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[11px] font-bold flex items-center gap-1.5">
                                     ⚙ {found} de {total} Piezas Montadas
-                                </div>
+                                </span>
                             </div>
 
                             <div className="space-y-1.5">
