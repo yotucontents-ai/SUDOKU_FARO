@@ -1,5 +1,5 @@
 {
-  "name": "Sudoku Universe",
-  "description": "A classic Sudoku game with a modern and attractive design. It features three difficulty levels, a hint system, lives, candidate notes, and undo functionality to provide a complete and enjoyable experience.",
+  "name": "Faro Sudoku",
+  "description": "Un sudoku náutico con progresión: resolvé puzzles para restaurar faros reales de la costa española, coleccionar piezas y desbloquear medallas.",
   "requestFramePermissions": []
 }

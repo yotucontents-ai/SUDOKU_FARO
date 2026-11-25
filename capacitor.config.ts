@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.tudominio.sudokuuniverse',
-  appName: 'SudokuUniverse',
+  appId: 'com.yotucontents.farosudoku',
+  appName: 'Faro Sudoku',
   webDir: 'dist'
 };
 

@@ -1,4 +1,4 @@
-package com.tudominio.sudokuuniverse;
+package com.yotucontents.farosudoku;
 
 import com.getcapacitor.BridgeActivity;
 

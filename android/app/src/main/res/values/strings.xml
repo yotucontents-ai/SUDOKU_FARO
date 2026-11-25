@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">SudokuUniverse</string>
-    <string name="title_activity_main">SudokuUniverse</string>
-    <string name="package_name">com.tudominio.sudokuuniverse</string>
-    <string name="custom_url_scheme">com.tudominio.sudokuuniverse</string>
+    <string name="app_name">Faro Sudoku</string>
+    <string name="title_activity_main">Faro Sudoku</string>
+    <string name="package_name">com.yotucontents.farosudoku</string>
+    <string name="custom_url_scheme">com.yotucontents.farosudoku</string>
 </resources>
