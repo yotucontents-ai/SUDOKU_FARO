@@ -33,7 +33,7 @@ const TopBar: React.FC<TopBarProps> = ({ title, currentLevelId, coins, streakDay
                     <span className="flex items-center gap-1 bg-sand dark:bg-primary-dark px-2 py-1 rounded-full text-seafoam-dark dark:text-seafoam font-bold text-xs">
                         🔥 {streakDays}
                     </span>
-                    <img src="/farero-avatar.png" alt="El Farero" className="w-8 h-8 rounded-full object-cover ring-2 ring-beacon/60" />
+                    <img src="farero-avatar.png" alt="El Farero" className="w-8 h-8 rounded-full object-cover ring-2 ring-beacon/60" />
                 </div>
             </div>
         </header>

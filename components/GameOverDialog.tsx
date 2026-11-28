@@ -12,7 +12,7 @@ const GameOverDialog: React.FC<GameOverDialogProps> = ({ onRestart, onNewGame, o
         <div className="fixed inset-0 bg-primary/70 dark:bg-black/70 flex items-center justify-center z-50 p-4">
             <div className="bg-white dark:bg-night-deep p-8 rounded-2xl shadow-2xl text-center w-full max-w-sm transform transition-all animate-fade-in-up">
                 <div className="w-16 h-16 rounded-full overflow-hidden mx-auto mb-3 ring-4 ring-coral/20">
-                    <img src="/farero-avatar.png" alt="El Farero" className="w-full h-full object-cover" />
+                    <img src="farero-avatar.png" alt="El Farero" className="w-full h-full object-cover" />
                 </div>
                 <h2 className="font-display text-3xl font-bold mb-2 text-coral">Espesa Niebla Costera</h2>
                 <p className="text-ink-soft dark:text-sand/60 mb-4">"Te quedaste sin vidas, grumete... ¡pero la niebla no nos detendrá!"</p>

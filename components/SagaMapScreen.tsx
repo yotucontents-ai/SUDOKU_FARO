@@ -86,7 +86,7 @@ const LevelNode: React.FC<{
             {status === 'current' && (
                 <div className="relative -mb-4 flex flex-col items-center animate-bounce z-20">
                     <div className="w-20 h-20 rounded-full bg-beacon p-1 shadow-[0_4px_18px_rgba(229,169,60,0.65)]">
-                        <img src="/farero-avatar.png" alt="El Farero" className="w-full h-full rounded-full object-cover" />
+                        <img src="farero-avatar.png" alt="El Farero" className="w-full h-full rounded-full object-cover" />
                     </div>
                     <div className="w-0 h-0 border-l-[7px] border-l-transparent border-r-[7px] border-r-transparent border-t-[9px] border-t-beacon -mt-0.5" />
                 </div>
